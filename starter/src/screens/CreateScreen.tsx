@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 
 import {
   View,
   Text,
-  TextInput,
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
@@ -11,16 +10,27 @@ import {
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { HomeStackParamList } from '../navigation/types';
 
-import type {
-  ProductCategory,
-  CreateProductInput,
-} from '../types';
+import FormField from '../components/FormField';
 
-import { useCreateItem } from '../hooks/useCreateItems';
+import {
+  itemSchema,
+  defaultFormValues,
+  categories,
+  emojis,
+} from '../schemas/itemSchemas';
+
+import type {
+  ItemFormInput,
+  ItemFormData,
+} from '../schemas/itemSchemas';
+
+import { useCreateItem } from '../hooks/useItems';
 import { colors, spacing, radius } from '../theme';
 
 type Props = NativeStackScreenProps<
@@ -28,101 +38,48 @@ type Props = NativeStackScreenProps<
   'Create'
 >;
 
-const categories: ProductCategory[] = [
-  'Panadería',
-  'Pastelería',
-  'Bebidas',
-  'Repostería',
-];
-
-const emojis = [
-  '🍞',
-  '🥐',
-  '🥖',
-  '🧀',
-  '🍰',
-  '🍩',
-  '🍪',
-  '☕',
-];
-
 export default function CreateScreen({ navigation }: Props) {
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [price, setPrice] = useState('');
-  const [stock, setStock] = useState('');
-
-  const [category, setCategory] =
-    useState<ProductCategory>('Panadería');
-
-  const [emoji, setEmoji] = useState('🍞');
-  const [formError, setFormError] = useState('');
-
   const mutation = useCreateItem();
 
-  const handleCreate = () => {
-    setFormError('');
+  const {
+    control,
+    handleSubmit,
+    watch,
+    setError,
+    formState: {
+      errors,
+      isSubmitting,
+    },
+  } = useForm<ItemFormInput, unknown, ItemFormData>({
+    resolver: zodResolver(itemSchema),
+    defaultValues: defaultFormValues,
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+  });
 
-    if (mutation.isPending) {
-      return;
+  const name = watch('name');
+  const emoji = watch('emoji');
+
+  const isBusy = isSubmitting || mutation.isPending;
+
+  const onSubmit = async (data: ItemFormData) => {
+    try {
+      await mutation.mutateAsync({
+        ...data,
+        available: data.stock > 0,
+      });
+
+      navigation.goBack();
+
+    } catch (error: unknown) {
+      setError('root.server', {
+        type: 'server',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'No fue posible registrar el producto.',
+      });
     }
-
-    const numericPrice = Number(price);
-    const numericStock = Number(stock);
-
-    // VALIDAR NOMBRE
-    if (!name.trim()) {
-      setFormError('Escribe el nombre del producto.');
-      return;
-    }
-
-    // VALIDAR DESCRIPCIÓN
-    if (!description.trim()) {
-      setFormError('Escribe una descripción.');
-      return;
-    }
-
-    // VALIDAR PRECIO
-    if (
-      !price.trim() ||
-      !Number.isFinite(numericPrice) ||
-      numericPrice <= 0
-    ) {
-      setFormError('Ingresa un precio válido mayor a cero.');
-      return;
-    }
-
-    // VALIDAR INVENTARIO
-    if (
-      !stock.trim() ||
-      !Number.isSafeInteger(numericStock) ||
-      numericStock < 0
-    ) {
-      setFormError('Ingresa una cantidad válida de inventario.');
-      return;
-    }
-
-    const newProduct: CreateProductInput = {
-      name: name.trim(),
-      description: description.trim(),
-      price: numericPrice,
-      stock: numericStock,
-      category,
-      available: numericStock > 0,
-      emoji,
-    };
-
-    mutation.mutate(newProduct, {
-      onSuccess: () => {
-        navigation.goBack();
-      },
-
-      onError: (error) => {
-        setFormError(
-          'No se pudo crear el producto: ' + error.message
-        );
-      },
-    });
   };
 
   return (
@@ -137,8 +94,20 @@ export default function CreateScreen({ navigation }: Props) {
       </Text>
 
       <Text style={styles.subtitle}>
-        Agrega un nuevo producto al catálogo online.
+        Agrega un producto al catálogo de la panadería.
       </Text>
+
+      <View style={styles.validationBanner}>
+        <Ionicons
+          name="shield-checkmark-outline"
+          size={22}
+          color={colors.success}
+        />
+
+        <Text style={styles.validationText}>
+          Validación con React Hook Form + Zod
+        </Text>
+      </View>
 
       <View style={styles.preview}>
         <Text style={styles.previewEmoji}>
@@ -152,122 +121,137 @@ export default function CreateScreen({ navigation }: Props) {
 
       <View style={styles.form}>
 
-        <Text style={styles.label}>
-          Nombre del producto
-        </Text>
-
-        <TextInput
-          style={styles.input}
+        <FormField
+          control={control}
+          name="name"
+          label="Nombre del producto"
           placeholder="Ej: Pan de chocolate"
-          placeholderTextColor={colors.textSecondary}
-          value={name}
-          onChangeText={setName}
-          editable={!mutation.isPending}
           maxLength={80}
+          editable={!isBusy}
         />
 
-        <Text style={styles.label}>
-          Descripción
-        </Text>
-
-        <TextInput
-          style={[styles.input, styles.textArea]}
+        <FormField
+          control={control}
+          name="description"
+          label="Descripción"
           placeholder="Describe el producto..."
-          placeholderTextColor={colors.textSecondary}
-          value={description}
-          onChangeText={setDescription}
           multiline
-          editable={!mutation.isPending}
           maxLength={300}
+          editable={!isBusy}
         />
 
-        <Text style={styles.label}>
-          Precio en pesos colombianos (COP)
-        </Text>
-
-        <TextInput
-          style={styles.input}
+        <FormField
+          control={control}
+          name="price"
+          label="Precio en pesos colombianos (COP)"
           placeholder="Ej: 4500"
-          placeholderTextColor={colors.textSecondary}
-          value={price}
-          onChangeText={setPrice}
           keyboardType="numeric"
-          editable={!mutation.isPending}
+          editable={!isBusy}
         />
 
-        <Text style={styles.label}>
-          Cantidad en inventario
-        </Text>
-
-        <TextInput
-          style={styles.input}
+        <FormField
+          control={control}
+          name="stock"
+          label="Cantidad en inventario"
           placeholder="Ej: 20"
-          placeholderTextColor={colors.textSecondary}
-          value={stock}
-          onChangeText={setStock}
           keyboardType="numeric"
-          editable={!mutation.isPending}
+          editable={!isBusy}
         />
 
-        <Text style={styles.label}>
-          Categoría
-        </Text>
+        <Controller
+          control={control}
+          name="category"
+          render={({ field, fieldState }) => (
+            <View style={styles.fieldContainer}>
 
-        <View style={styles.options}>
-          {categories.map((item) => (
-            <TouchableOpacity
-              key={item}
-              disabled={mutation.isPending}
-              style={[
-                styles.categoryButton,
-                category === item && styles.selectedOption,
-              ]}
-              onPress={() => setCategory(item)}
-            >
-              <Text
-                style={[
-                  styles.optionText,
-                  category === item && styles.selectedText,
-                ]}
-              >
-                {item}
+              <Text style={styles.label}>
+                Categoría
               </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
 
-        <Text style={styles.label}>
-          Selecciona un ícono
-        </Text>
+              <View style={styles.options}>
+                {categories.map((item) => (
+                  <TouchableOpacity
+                    key={item}
+                    disabled={isBusy}
+                    onPress={() => field.onChange(item)}
+                    style={[
+                      styles.categoryButton,
+                      field.value === item &&
+                        styles.selectedOption,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.optionText,
+                        field.value === item &&
+                          styles.selectedText,
+                      ]}
+                    >
+                      {item}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
 
-        <View style={styles.options}>
-          {emojis.map((item) => (
-            <TouchableOpacity
-              key={item}
-              disabled={mutation.isPending}
-              style={[
-                styles.emojiButton,
-                emoji === item && styles.selectedOption,
-              ]}
-              onPress={() => setEmoji(item)}
-            >
-              <Text style={styles.emojiText}>
-                {item}
+              {fieldState.error && (
+                <Text style={styles.errorText}>
+                  {fieldState.error.message}
+                </Text>
+              )}
+
+            </View>
+          )}
+        />
+
+        <Controller
+          control={control}
+          name="emoji"
+          render={({ field, fieldState }) => (
+            <View style={styles.fieldContainer}>
+
+              <Text style={styles.label}>
+                Selecciona un ícono
               </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
 
-        {formError !== '' && (
+              <View style={styles.options}>
+                {emojis.map((item) => (
+                  <TouchableOpacity
+                    key={item}
+                    disabled={isBusy}
+                    onPress={() => field.onChange(item)}
+                    style={[
+                      styles.emojiButton,
+                      field.value === item &&
+                        styles.selectedOption,
+                    ]}
+                  >
+                    <Text style={styles.emojiText}>
+                      {item}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {fieldState.error && (
+                <Text style={styles.errorText}>
+                  {fieldState.error.message}
+                </Text>
+              )}
+
+            </View>
+          )}
+        />
+
+        {errors.root?.server?.message && (
           <View style={styles.errorContainer}>
             <Ionicons
               name="alert-circle-outline"
-              size={22}
+              size={23}
               color={colors.danger}
             />
 
-            <Text style={styles.errorText}>
-              {formError}
+            <Text style={styles.serverError}>
+              {errors.root.server.message}
             </Text>
           </View>
         )}
@@ -275,12 +259,13 @@ export default function CreateScreen({ navigation }: Props) {
         <TouchableOpacity
           style={[
             styles.submitButton,
-            mutation.isPending && styles.disabledButton,
+            isBusy && styles.disabledButton,
           ]}
-          onPress={handleCreate}
-          disabled={mutation.isPending}
-        >
-          {mutation.isPending ? (
+          onPress={() => {
+  void handleSubmit(onSubmit)();
+}}
+  disabled={isBusy}   >
+          {isBusy ? (
             <>
               <ActivityIndicator color={colors.surface} />
 
@@ -305,7 +290,7 @@ export default function CreateScreen({ navigation }: Props) {
 
         <TouchableOpacity
           style={styles.cancelButton}
-          disabled={mutation.isPending}
+          disabled={isBusy}
           onPress={() => navigation.goBack()}
         >
           <Text style={styles.cancelText}>
@@ -338,7 +323,24 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textSecondary,
     marginTop: spacing.sm,
+    marginBottom: spacing.md,
+  },
+
+  validationBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E8F5E9',
+    padding: spacing.md,
+    borderRadius: radius.sm,
+    gap: spacing.sm,
     marginBottom: spacing.lg,
+  },
+
+  validationText: {
+    flex: 1,
+    color: colors.success,
+    fontSize: 13,
+    fontWeight: '600',
   },
 
   preview: {
@@ -358,6 +360,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: colors.primary,
     marginTop: spacing.sm,
+    textAlign: 'center',
   },
 
   form: {
@@ -368,6 +371,10 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
 
+  fieldContainer: {
+    marginBottom: spacing.lg,
+  },
+
   label: {
     fontSize: 15,
     fontWeight: 'bold',
@@ -375,35 +382,18 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
 
-  input: {
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
-    padding: spacing.md,
-    color: colors.text,
-    fontSize: 16,
-    marginBottom: spacing.lg,
-  },
-
-  textArea: {
-    minHeight: 100,
-    textAlignVertical: 'top',
-  },
-
   options: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-    marginBottom: spacing.lg,
   },
 
   categoryButton: {
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.sm,
     padding: spacing.sm + 4,
-    backgroundColor: colors.background,
   },
 
   optionText: {
@@ -435,6 +425,12 @@ const styles = StyleSheet.create({
     fontSize: 30,
   },
 
+  errorText: {
+    color: colors.danger,
+    fontSize: 12,
+    marginTop: spacing.sm,
+  },
+
   errorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -445,7 +441,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
 
-  errorText: {
+  serverError: {
     flex: 1,
     color: colors.danger,
     fontSize: 14,
@@ -453,8 +449,8 @@ const styles = StyleSheet.create({
 
   submitButton: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'center',
+    alignItems: 'center',
     backgroundColor: colors.primary,
     padding: spacing.md,
     borderRadius: radius.md,

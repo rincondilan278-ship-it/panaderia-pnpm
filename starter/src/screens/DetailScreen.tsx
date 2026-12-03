@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 
 import {
   View,
@@ -14,7 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { HomeStackParamList } from '../navigation/types';
 
-import { useItemById } from '../hooks/useItemById';
+import { useItemById } from '../hooks/useItems';
 import { colors, spacing, radius } from '../theme';
 
 type Props = NativeStackScreenProps<
@@ -51,7 +51,7 @@ export default function DetailScreen({
         </Text>
 
         <Text style={styles.stateDescription}>
-          Consultando informaciÃ³n desde el servidor.
+          Consultando información desde el servidor.
         </Text>
       </View>
     );
@@ -94,7 +94,7 @@ export default function DetailScreen({
           onPress={() => navigation.goBack()}
         >
           <Text style={styles.backButtonText}>
-            Volver al catÃ¡logo
+            Volver al catálogo
           </Text>
         </TouchableOpacity>
       </View>
@@ -120,7 +120,7 @@ export default function DetailScreen({
           onPress={() => navigation.goBack()}
         >
           <Text style={styles.buttonText}>
-            Volver al catÃ¡logo
+            Volver al catálogo
           </Text>
         </TouchableOpacity>
       </View>
@@ -148,7 +148,7 @@ export default function DetailScreen({
         />
 
         <Text style={styles.connectionText}>
-          InformaciÃ³n obtenida desde la API
+          Información obtenida desde la API
         </Text>
       </View>
 
@@ -192,7 +192,7 @@ export default function DetailScreen({
         <View style={styles.divider} />
 
         <Text style={styles.sectionTitle}>
-          DescripciÃ³n
+          Descripción
         </Text>
 
         <Text style={styles.description}>
@@ -202,7 +202,7 @@ export default function DetailScreen({
         <View style={styles.divider} />
 
         <Text style={styles.sectionTitle}>
-          InformaciÃ³n del inventario
+          Información del inventario
         </Text>
 
         <View style={styles.stockContainer}>
@@ -226,15 +226,15 @@ export default function DetailScreen({
         <View style={styles.divider} />
 
         <Text style={styles.sectionTitle}>
-          InformaciÃ³n adicional
+          Información adicional
         </Text>
 
         <Text style={styles.infoText}>
-          CÃ³digo del producto: #{product.id}
+          Código del producto: #{product.id}
         </Text>
 
         <Text style={styles.infoText}>
-          CategorÃ­a: {product.category}
+          Categoría: {product.category}
         </Text>
 
         <Text style={styles.infoText}>
@@ -260,7 +260,7 @@ export default function DetailScreen({
             />
 
             <Text style={styles.buttonText}>
-              Actualizar informaciÃ³n
+              Actualizar información
             </Text>
           </>
         )}
@@ -271,7 +271,7 @@ export default function DetailScreen({
         onPress={() => navigation.goBack()}
       >
         <Text style={styles.backButtonText}>
-          Volver al catÃ¡logo
+          Volver al catálogo
         </Text>
       </TouchableOpacity>
     </ScrollView>

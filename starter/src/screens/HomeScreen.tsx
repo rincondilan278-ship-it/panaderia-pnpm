@@ -25,245 +25,317 @@ type Props = NativeStackScreenProps<
 
 export default function HomeScreen({ navigation }: Props) {
   const {
-    data = [],
+    data: products = [],
     isLoading,
     isError,
     isFetching,
-    error,
     refetch,
   } = useItems();
 
-  const availableProducts = data.filter(
+  const availableProducts = products.filter(
     (product) => product.available
   ).length;
 
-  const totalStock = data.reduce(
+  const totalStock = products.reduce(
     (total, product) => total + product.stock,
     0
   );
 
-  const formatPrice = (price: number) =>
-    `$${price.toLocaleString('es-CO')}`;
+  const formatPrice = (price: number): string => {
+    return price.toLocaleString('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      maximumFractionDigits: 0,
+    });
+  };
 
-  // ESTADO DE CARGA
+  const renderProduct = ({
+    item,
+  }: {
+    item: ApiProduct;
+  }) => (
+    <View style={styles.productCard}>
+
+      <TouchableOpacity
+        style={styles.productInfo}
+        onPress={() =>
+          navigation.navigate('Detail', {
+            productId: item.id,
+          })
+        }
+      >
+        <View style={styles.emojiContainer}>
+          <Text style={styles.emoji}>
+            {item.emoji}
+          </Text>
+        </View>
+
+        <View style={styles.productContent}>
+          <Text style={styles.productName}>
+            {item.name}
+          </Text>
+
+          <Text style={styles.category}>
+            {item.category}
+          </Text>
+
+          <Text style={styles.price}>
+            {formatPrice(item.price)}
+          </Text>
+
+          <Text style={styles.stock}>
+            Inventario: {item.stock} unidades
+          </Text>
+
+          <View
+            style={[
+              styles.statusBadge,
+              {
+                backgroundColor: item.available
+                  ? '#E8F5E9'
+                  : '#FFEBEE',
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.statusBadgeText,
+                {
+                  color: item.available
+                    ? colors.success
+                    : colors.danger,
+                },
+              ]}
+            >
+              {item.available
+                ? 'Disponible'
+                : 'Agotado'}
+            </Text>
+          </View>
+        </View>
+
+        <Ionicons
+          name="chevron-forward"
+          size={22}
+          color={colors.textSecondary}
+        />
+      </TouchableOpacity>
+
+      <View style={styles.divider} />
+
+      <TouchableOpacity
+        style={styles.editButton}
+        onPress={() =>
+          navigation.navigate('Edit', {
+            productId: item.id,
+          })
+        }
+      >
+        <Ionicons
+          name="create-outline"
+          size={21}
+          color={colors.primary}
+        />
+
+        <Text style={styles.editButtonText}>
+          Editar producto
+        </Text>
+      </TouchableOpacity>
+
+    </View>
+  );
+
   if (isLoading) {
     return (
-      <View style={styles.centerContainer}>
+      <View style={styles.center}>
         <ActivityIndicator
           size="large"
           color={colors.primary}
         />
 
-        <Text style={styles.stateTitle}>
+        <Text style={styles.message}>
           Cargando productos...
-        </Text>
-
-        <Text style={styles.stateDescription}>
-          Consultando el catálogo de la panadería.
         </Text>
       </View>
     );
   }
 
-  // ESTADO DE ERROR
-  if (isError) {
+  if (isError && products.length === 0) {
     return (
-      <View style={styles.centerContainer}>
+      <View style={styles.center}>
         <Ionicons
           name="cloud-offline-outline"
-          size={80}
+          size={70}
           color={colors.danger}
         />
 
-        <Text style={styles.stateTitle}>
+        <Text style={styles.errorTitle}>
           Error de conexión
         </Text>
 
-        <Text style={styles.stateDescription}>
-          No fue posible obtener los productos.
-        </Text>
-
-        <Text style={styles.stateDescription}>
-          {error?.message}
+        <Text style={styles.message}>
+          No fue posible cargar los productos.
         </Text>
 
         <TouchableOpacity
-          style={styles.button}
-          onPress={() => refetch()}
-          disabled={isFetching}
+          style={styles.createButton}
+          onPress={() => {
+            void refetch();
+          }}
         >
-          {isFetching ? (
-            <ActivityIndicator color={colors.surface} />
-          ) : (
-            <Text style={styles.buttonText}>
-              Reintentar
-            </Text>
-          )}
+          <Text style={styles.createButtonText}>
+            Reintentar
+          </Text>
         </TouchableOpacity>
       </View>
     );
   }
 
-  // TARJETA DE PRODUCTO
-  const renderProduct = ({ item }: { item: ApiProduct }) => (
-    <TouchableOpacity
-      style={styles.card}
-      onPress={() =>
-        navigation.navigate('Detail', {
-          productId: item.id,
-        })
-      }
-    >
-      <View style={styles.emojiContainer}>
-        <Text style={styles.emoji}>{item.emoji}</Text>
-      </View>
-
-      <View style={styles.productInfo}>
-        <Text style={styles.productName}>
-          {item.name}
-        </Text>
-
-        <Text style={styles.category}>
-          {item.category}
-        </Text>
-
-        <Text style={styles.price}>
-          {formatPrice(item.price)}
-        </Text>
-
-        <Text style={styles.stock}>
-          Stock: {item.stock} unidades
-        </Text>
-
-        <Text
-          style={[
-            styles.availability,
-            {
-              color: item.available
-                ? colors.success
-                : colors.danger,
-            },
-          ]}
-        >
-          {item.available ? 'Disponible' : 'Agotado'}
-        </Text>
-      </View>
-
-      <Ionicons
-        name="chevron-forward"
-        size={24}
-        color={colors.primary}
-      />
-    </TouchableOpacity>
-  );
-
-  // PANTALLA PRINCIPAL
   return (
-    <View style={styles.container}>
-      <FlatList
-        data={data}
-        keyExtractor={(item) => item.id}
-        renderItem={renderProduct}
-        contentContainerStyle={styles.list}
-        showsVerticalScrollIndicator={false}
+    <FlatList
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      data={products}
+      keyExtractor={(item) => item.id}
+      renderItem={renderProduct}
+      refreshing={isFetching && !isLoading}
+      onRefresh={() => {
+        void refetch();
+      }}
+      showsVerticalScrollIndicator={false}
 
-        refreshing={isFetching}
-        onRefresh={refetch}
+      ListHeaderComponent={
+        <View>
 
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <Text style={styles.title}>
-              Panadería Artesanal
-            </Text>
+          <Text style={styles.title}>
+            Nuestra panadería
+          </Text>
 
-            <Text style={styles.subtitle}>
-              Catálogo de productos online
-            </Text>
+          <Text style={styles.subtitle}>
+            Administración del catálogo de productos
+          </Text>
 
-            <View style={styles.connection}>
+          <View style={styles.weekBanner}>
+            <Ionicons
+              name="shield-checkmark-outline"
+              size={26}
+              color={colors.success}
+            />
+
+            <View style={styles.bannerContent}>
+              <Text style={styles.weekTitle}>
+                Week 06 — Formularios
+              </Text>
+
+              <Text style={styles.weekText}>
+                React Hook Form + Zod
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.statsContainer}>
+
+            <View style={styles.statCard}>
               <Ionicons
-                name="cloud-done-outline"
-                size={20}
+                name="cube-outline"
+                size={24}
+                color={colors.primary}
+              />
+
+              <Text style={styles.statNumber}>
+                {products.length}
+              </Text>
+
+              <Text style={styles.statLabel}>
+                Productos
+              </Text>
+            </View>
+
+            <View style={styles.statCard}>
+              <Ionicons
+                name="checkmark-circle-outline"
+                size={24}
                 color={colors.success}
               />
 
-              <Text style={styles.connectionText}>
-                Datos obtenidos desde la API
+              <Text style={styles.statNumber}>
+                {availableProducts}
+              </Text>
+
+              <Text style={styles.statLabel}>
+                Disponibles
               </Text>
             </View>
 
-            <View style={styles.statsContainer}>
-              <View style={styles.stat}>
-                <Text style={styles.statNumber}>
-                  {data.length}
-                </Text>
-                <Text style={styles.statLabel}>
-                  Productos
-                </Text>
-              </View>
-
-              <View style={styles.stat}>
-                <Text style={styles.statNumber}>
-                  {availableProducts}
-                </Text>
-                <Text style={styles.statLabel}>
-                  Disponibles
-                </Text>
-              </View>
-
-              <View style={styles.stat}>
-                <Text style={styles.statNumber}>
-                  {totalStock}
-                </Text>
-                <Text style={styles.statLabel}>
-                  Inventario
-                </Text>
-              </View>
-            </View>
-
-            <TouchableOpacity
-              style={styles.button}
-              onPress={() =>
-                navigation.navigate('Create')
-              }
-            >
+            <View style={styles.statCard}>
               <Ionicons
-                name="add-circle-outline"
-                size={23}
-                color={colors.surface}
+                name="layers-outline"
+                size={24}
+                color={colors.secondary}
               />
 
-              <Text style={styles.buttonText}>
-                Crear producto
+              <Text style={styles.statNumber}>
+                {totalStock}
               </Text>
-            </TouchableOpacity>
 
-            <Text style={styles.sectionTitle}>
-              Nuestro catálogo
-            </Text>
+              <Text style={styles.statLabel}>
+                Inventario
+              </Text>
+            </View>
+
           </View>
-        }
 
-        // ESTADO VACÍO
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
+          <TouchableOpacity
+            style={styles.createButton}
+            onPress={() => navigation.navigate('Create')}
+          >
             <Ionicons
-              name="cube-outline"
-              size={75}
-              color={colors.disabled}
+              name="add-circle-outline"
+              size={25}
+              color={colors.surface}
             />
 
-            <Text style={styles.stateTitle}>
-              No hay productos
+            <Text style={styles.createButtonText}>
+              Nuevo producto
             </Text>
+          </TouchableOpacity>
 
-            <Text style={styles.stateDescription}>
-              Registra el primer producto de la panadería.
-            </Text>
-          </View>
-        }
-      />
-    </View>
+          <Text style={styles.sectionTitle}>
+            Catálogo de productos
+          </Text>
+
+          <Text style={styles.sectionSubtitle}>
+            Selecciona un producto para consultar
+            sus detalles o utiliza el botón Editar.
+          </Text>
+
+        </View>
+      }
+
+      ListEmptyComponent={
+        <View style={styles.emptyContainer}>
+          <Ionicons
+            name="basket-outline"
+            size={65}
+            color={colors.textSecondary}
+          />
+
+          <Text style={styles.emptyTitle}>
+            No hay productos registrados
+          </Text>
+
+          <Text style={styles.message}>
+            Agrega el primer producto de la panadería.
+          </Text>
+        </View>
+      }
+
+      ListFooterComponent={
+        <Text style={styles.footer}>
+          Panadería App · Week 06
+        </Text>
+      }
+    />
   );
 }
 
@@ -273,17 +345,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
 
-  list: {
-    flexGrow: 1,
+  content: {
     padding: spacing.md,
   },
 
-  header: {
-    marginBottom: spacing.md,
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
+    padding: spacing.lg,
+    gap: spacing.md,
   },
 
   title: {
-    fontSize: 28,
+    fontSize: 29,
     fontWeight: 'bold',
     color: colors.primary,
   },
@@ -292,156 +368,215 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.textSecondary,
     marginTop: spacing.xs,
+    marginBottom: spacing.lg,
   },
 
-  connection: {
+  weekBanner: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#E8F5E9',
+    borderRadius: radius.md,
+    padding: spacing.md,
     gap: spacing.sm,
-    marginTop: spacing.md,
+    marginBottom: spacing.lg,
   },
 
-  connectionText: {
-    fontSize: 13,
+  bannerContent: {
+    flex: 1,
+  },
+
+  weekTitle: {
     color: colors.success,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: 'bold',
+  },
+
+  weekText: {
+    color: colors.success,
+    fontSize: 12,
+    marginTop: spacing.xs,
   },
 
   statsContainer: {
     flexDirection: 'row',
-    backgroundColor: colors.primary,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    marginVertical: spacing.lg,
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
   },
 
-  stat: {
+  statCard: {
     flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
     alignItems: 'center',
   },
 
   statNumber: {
     fontSize: 25,
     fontWeight: 'bold',
-    color: colors.surface,
+    color: colors.primary,
+    marginTop: spacing.sm,
   },
 
   statLabel: {
-    fontSize: 12,
-    color: colors.surface,
+    fontSize: 11,
+    color: colors.textSecondary,
+    textAlign: 'center',
     marginTop: spacing.xs,
   },
 
-  button: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
+  createButton: {
     backgroundColor: colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     padding: spacing.md,
     borderRadius: radius.md,
     gap: spacing.sm,
-    marginVertical: spacing.sm,
+    marginBottom: spacing.lg,
   },
 
-  buttonText: {
-    color: colors.surface,
-    fontWeight: 'bold',
+  createButtonText: {
     fontSize: 16,
+    fontWeight: 'bold',
+    color: colors.surface,
   },
 
   sectionTitle: {
-    fontSize: 22,
+    fontSize: 21,
     fontWeight: 'bold',
-    color: colors.text,
-    marginTop: spacing.lg,
+    color: colors.primary,
   },
 
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: spacing.md,
+  sectionSubtitle: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
     marginBottom: spacing.md,
   },
 
-  emojiContainer: {
-    backgroundColor: '#F3E5D5',
-    width: 75,
-    height: 85,
+  productCard: {
+    backgroundColor: colors.surface,
     borderRadius: radius.md,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: spacing.md,
-  },
-
-  emoji: {
-    fontSize: 40,
+    borderColor: colors.border,
+    borderWidth: 1,
+    marginBottom: spacing.md,
+    overflow: 'hidden',
   },
 
   productInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: spacing.md,
+    gap: spacing.md,
+  },
+
+  emojiContainer: {
+    width: 75,
+    height: 75,
+    backgroundColor: '#F3E5D5',
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  emoji: {
+    fontSize: 42,
+  },
+
+  productContent: {
     flex: 1,
   },
 
   productName: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: 'bold',
     color: colors.text,
   },
 
   category: {
-    fontSize: 13,
+    fontSize: 12,
     color: colors.textSecondary,
     marginTop: spacing.xs,
   },
 
   price: {
-    fontSize: 19,
+    fontSize: 18,
     fontWeight: 'bold',
     color: colors.primary,
     marginTop: spacing.xs,
   },
 
   stock: {
-    fontSize: 13,
+    fontSize: 12,
     color: colors.textSecondary,
     marginTop: spacing.xs,
   },
 
-  availability: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    marginTop: spacing.xs,
+  statusBadge: {
+    alignSelf: 'flex-start',
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    marginTop: spacing.sm,
   },
 
-  centerContainer: {
-    flex: 1,
+  statusBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+  },
+
+  editButton: {
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors.background,
-    padding: spacing.xl,
+    padding: spacing.md,
+    gap: spacing.sm,
+    backgroundColor: '#FFF8F0',
+  },
+
+  editButtonText: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+
+  message: {
+    color: colors.textSecondary,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+
+  errorTitle: {
+    color: colors.danger,
+    fontSize: 23,
+    fontWeight: 'bold',
   },
 
   emptyContainer: {
     alignItems: 'center',
     padding: spacing.xl,
+    gap: spacing.md,
   },
 
-  stateTitle: {
-    fontSize: 21,
+  emptyTitle: {
+    color: colors.primary,
+    fontSize: 18,
     fontWeight: 'bold',
-    color: colors.text,
     textAlign: 'center',
-    marginTop: spacing.md,
   },
 
-  stateDescription: {
-    fontSize: 14,
+  footer: {
     color: colors.textSecondary,
     textAlign: 'center',
-    marginVertical: spacing.sm,
-    lineHeight: 22,
+    fontSize: 12,
+    padding: spacing.lg,
   },
 });

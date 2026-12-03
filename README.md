@@ -1,42 +1,76 @@
-# Panadería — Expo + React Native + pnpm
+# Panadería Artesanal
 
-Aplicación inicial para gestionar una panadería. La pantalla principal muestra un resumen y accesos a **Productos, Ingredientes, Pedidos y Proveedores**.
+## Week 05 — Networking y TanStack Query v5
 
-## Requisitos
-- Node.js LTS
+Aplicación móvil desarrollada para el bootcamp de
+React Native del SENA.
+
+## Dominio
+
+Panadería: gestión de productos e inventario mediante
+una API REST.
+
+## Tecnologías
+
+- React Native
+- Expo SDK 58
+- TypeScript
+- Axios
+- TanStack Query v5
+- React Navigation
+- MockAPI
 - pnpm
-- Expo Go en el celular, o un emulador Android/iOS
 
-## Instalar y ejecutar
+## Funcionalidades
+
+- Consulta de productos desde una API REST.
+- Navegación entre catálogo, detalle y formulario.
+- Registro de nuevos productos mediante POST.
+- Actualización automática del catálogo.
+- Manejo de estados de carga, error y lista vacía.
+- Pull-to-refresh.
+- Botón para reintentar peticiones.
+- Validación de formularios.
+- Estadísticas de inventario.
+
+## API REST
+
+Servicio: MockAPI
+
+Base URL:
+https://6b10cc8b1d9340df4e95fce3.mockapi.io/api/v1/
+
+Endpoints utilizados:
+
+- GET /products
+- GET /products/:id
+- POST /products
+
+## Instalación
 
 ```bash
+cd starter
 pnpm install
 pnpm start
 ```
 
-Escanea el QR con Expo Go. En Windows, si el teléfono no conecta, asegúrate de que el PC y el teléfono estén en la misma red Wi-Fi. También puedes probar:
-
-```bash
-pnpm exec expo start --tunnel
-```
-
-## Comandos útiles
+## Verificación de TypeScript
 
 ```bash
 pnpm typecheck
-pnpm start
 ```
 
-## Estructura
+## Arquitectura
 
-```text
-panaderia-pnpm/
-├── App.tsx
-├── app.json
-├── package.json
-├── tsconfig.json
-└── README.md
-```
+- services: configuración de Axios.
+- hooks: consultas y mutaciones.
+- navigation: navegación tipada.
+- screens: interfaces de usuario.
+- types: modelos de datos.
+- theme: colores y estilos compartidos.
 
-## Siguiente paso
-Esta es una interfaz inicial con datos de ejemplo; todavía no guarda información ni usa una base de datos. Después se pueden añadir pantallas CRUD y conectar una API/backend.
+## Objetivo académico
+
+Implementar comunicación con una API REST utilizando
+Axios y TanStack Query v5, aplicando buenas prácticas
+de organización, tipado y separación de responsabilidades.

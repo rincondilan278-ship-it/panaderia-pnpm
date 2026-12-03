@@ -1,10 +1,10 @@
 import React from 'react';
-
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import HomeScreen from '../screens/HomeScreen';
 import DetailScreen from '../screens/DetailScreen';
 import CreateScreen from '../screens/CreateScreen';
+import EditScreen from '../screens/EditScreen';
 
 import type { HomeStackParamList } from './types';
 import { colors } from '../theme';
@@ -19,15 +19,10 @@ export default function RootNavigator() {
         headerStyle: {
           backgroundColor: colors.primary,
         },
-
         headerTintColor: colors.surface,
-
         headerTitleStyle: {
           fontWeight: 'bold',
         },
-
-        headerTitleAlign: 'center',
-
         contentStyle: {
           backgroundColor: colors.background,
         },
@@ -37,7 +32,7 @@ export default function RootNavigator() {
         name="Home"
         component={HomeScreen}
         options={{
-          title: 'Panadería Artesanal',
+          title: 'Panadería',
         }}
       />
 
@@ -56,6 +51,15 @@ export default function RootNavigator() {
           title: 'Nuevo producto',
         }}
       />
+
+      <Stack.Screen
+        name="Edit"
+        component={EditScreen}
+        options={{
+          title: 'Editar producto',
+        }}
+      />
+
     </Stack.Navigator>
   );
 }
