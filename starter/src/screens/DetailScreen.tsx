@@ -1,17 +1,20 @@
-import React from 'react';
+﻿import React from 'react';
+
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
+  ActivityIndicator,
   StyleSheet,
 } from 'react-native';
+
+import { Ionicons } from '@expo/vector-icons';
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { HomeStackParamList } from '../navigation/types';
 
-import { products } from '../data/mockData';
-import { useSavedStore } from '../stores/savedStore';
+import { useItemById } from '../hooks/useItemById';
 import { colors, spacing, radius } from '../theme';
 
 type Props = NativeStackScreenProps<
@@ -19,24 +22,96 @@ type Props = NativeStackScreenProps<
   'Detail'
 >;
 
-export default function DetailScreen({ route, navigation }: Props) {
+export default function DetailScreen({
+  route,
+  navigation,
+}: Props) {
   const { productId } = route.params;
 
-  const product = products.find(
-    (item) => item.id === productId
-  );
+  const {
+    data: product,
+    isLoading,
+    isError,
+    isFetching,
+    error,
+    refetch,
+  } = useItemById(productId);
 
-  const isSaved = useSavedStore(
-    (state) => state.isItemSaved(productId)
-  );
+  // ESTADO DE CARGA
+  if (isLoading) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator
+          size="large"
+          color={colors.primary}
+        />
 
-  const addItem = useSavedStore((state) => state.addItem);
-  const removeItem = useSavedStore((state) => state.removeItem);
+        <Text style={styles.stateTitle}>
+          Cargando producto...
+        </Text>
 
+        <Text style={styles.stateDescription}>
+          Consultando informaciÃ³n desde el servidor.
+        </Text>
+      </View>
+    );
+  }
+
+  // ESTADO DE ERROR
+  if (isError) {
+    return (
+      <View style={styles.centerContainer}>
+        <Ionicons
+          name="cloud-offline-outline"
+          size={80}
+          color={colors.danger}
+        />
+
+        <Text style={styles.stateTitle}>
+          Error al cargar el producto
+        </Text>
+
+        <Text style={styles.stateDescription}>
+          {error?.message}
+        </Text>
+
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => refetch()}
+          disabled={isFetching}
+        >
+          {isFetching ? (
+            <ActivityIndicator color={colors.surface} />
+          ) : (
+            <Text style={styles.buttonText}>
+              Reintentar
+            </Text>
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Text style={styles.backButtonText}>
+            Volver al catÃ¡logo
+          </Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  // PRODUCTO NO ENCONTRADO
   if (!product) {
     return (
-      <View style={styles.emptyContainer}>
-        <Text style={styles.emptyTitle}>
+      <View style={styles.centerContainer}>
+        <Ionicons
+          name="cube-outline"
+          size={75}
+          color={colors.disabled}
+        />
+
+        <Text style={styles.stateTitle}>
           Producto no encontrado
         </Text>
 
@@ -45,21 +120,14 @@ export default function DetailScreen({ route, navigation }: Props) {
           onPress={() => navigation.goBack()}
         >
           <Text style={styles.buttonText}>
-            Volver al catálogo
+            Volver al catÃ¡logo
           </Text>
         </TouchableOpacity>
       </View>
     );
   }
 
-  const handleSave = () => {
-    if (isSaved) {
-      removeItem(product.id);
-    } else {
-      addItem(product);
-    }
-  };
-
+  // DETALLE DEL PRODUCTO
   return (
     <ScrollView
       style={styles.container}
@@ -69,6 +137,18 @@ export default function DetailScreen({ route, navigation }: Props) {
       <View style={styles.imageContainer}>
         <Text style={styles.emoji}>
           {product.emoji}
+        </Text>
+      </View>
+
+      <View style={styles.connection}>
+        <Ionicons
+          name="cloud-done-outline"
+          size={20}
+          color={colors.success}
+        />
+
+        <Text style={styles.connectionText}>
+          InformaciÃ³n obtenida desde la API
         </Text>
       </View>
 
@@ -82,7 +162,7 @@ export default function DetailScreen({ route, navigation }: Props) {
         </Text>
 
         <Text style={styles.price}>
-          ${product.price.toLocaleString('es-CO')}
+          ${product.price.toLocaleString('es-CO')} COP
         </Text>
 
         <View
@@ -103,14 +183,16 @@ export default function DetailScreen({ route, navigation }: Props) {
               fontWeight: 'bold',
             }}
           >
-            {product.available ? 'Disponible' : 'Agotado'}
+            {product.available
+              ? 'Disponible'
+              : 'Agotado'}
           </Text>
         </View>
 
         <View style={styles.divider} />
 
         <Text style={styles.sectionTitle}>
-          Descripción del producto
+          DescripciÃ³n
         </Text>
 
         <Text style={styles.description}>
@@ -120,46 +202,68 @@ export default function DetailScreen({ route, navigation }: Props) {
         <View style={styles.divider} />
 
         <Text style={styles.sectionTitle}>
-          Información adicional
+          InformaciÃ³n del inventario
+        </Text>
+
+        <View style={styles.stockContainer}>
+          <Ionicons
+            name="cube-outline"
+            size={35}
+            color={colors.primary}
+          />
+
+          <View style={styles.stockInfo}>
+            <Text style={styles.stockNumber}>
+              {product.stock} unidades
+            </Text>
+
+            <Text style={styles.description}>
+              Existencias actuales
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.divider} />
+
+        <Text style={styles.sectionTitle}>
+          InformaciÃ³n adicional
         </Text>
 
         <Text style={styles.infoText}>
-          Código del producto: #{product.id}
+          CÃ³digo del producto: #{product.id}
         </Text>
 
         <Text style={styles.infoText}>
-          Categoría: {product.category}
+          CategorÃ­a: {product.category}
         </Text>
 
         <Text style={styles.infoText}>
-          Disponibilidad: {product.available ? 'En stock' : 'Sin stock'}
+          Estado: {product.available
+            ? 'En stock'
+            : 'Sin stock'}
         </Text>
       </View>
 
-      {isSaved && (
-        <View style={styles.savedMessage}>
-          <Text style={styles.savedMessageText}>
-            Este producto está guardado en tu carrito.
-          </Text>
-        </View>
-      )}
-
       <TouchableOpacity
-        disabled={!product.available && !isSaved}
-        style={[
-          styles.button,
-          isSaved && styles.removeButton,
-          !product.available && !isSaved && styles.disabledButton,
-        ]}
-        onPress={handleSave}
+        style={styles.button}
+        onPress={() => refetch()}
+        disabled={isFetching}
       >
-        <Text style={styles.buttonText}>
-          {isSaved
-            ? 'Quitar del carrito'
-            : product.available
-            ? 'Guardar en el carrito'
-            : 'Producto agotado'}
-        </Text>
+        {isFetching ? (
+          <ActivityIndicator color={colors.surface} />
+        ) : (
+          <>
+            <Ionicons
+              name="refresh-outline"
+              size={22}
+              color={colors.surface}
+            />
+
+            <Text style={styles.buttonText}>
+              Actualizar informaciÃ³n
+            </Text>
+          </>
+        )}
       </TouchableOpacity>
 
       <TouchableOpacity
@@ -167,7 +271,7 @@ export default function DetailScreen({ route, navigation }: Props) {
         onPress={() => navigation.goBack()}
       >
         <Text style={styles.backButtonText}>
-          Volver al catálogo
+          Volver al catÃ¡logo
         </Text>
       </TouchableOpacity>
     </ScrollView>
@@ -190,11 +294,24 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: spacing.md,
   },
 
   emoji: {
     fontSize: 110,
+  },
+
+  connection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    marginVertical: spacing.md,
+  },
+
+  connectionText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.success,
   },
 
   infoCard: {
@@ -208,8 +325,8 @@ const styles = StyleSheet.create({
   category: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.secondary,
     textTransform: 'uppercase',
+    color: colors.secondary,
   },
 
   title: {
@@ -220,7 +337,7 @@ const styles = StyleSheet.create({
   },
 
   price: {
-    fontSize: 30,
+    fontSize: 28,
     fontWeight: 'bold',
     color: colors.primary,
     marginVertical: spacing.md,
@@ -247,9 +364,28 @@ const styles = StyleSheet.create({
   },
 
   description: {
-    fontSize: 16,
+    fontSize: 15,
     color: colors.textSecondary,
-    lineHeight: 24,
+    lineHeight: 23,
+  },
+
+  stockContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.background,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    gap: spacing.md,
+  },
+
+  stockInfo: {
+    flex: 1,
+  },
+
+  stockNumber: {
+    fontSize: 21,
+    fontWeight: 'bold',
+    color: colors.primary,
   },
 
   infoText: {
@@ -258,57 +394,39 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
 
-  savedMessage: {
-    backgroundColor: '#E8F5E9',
-    padding: spacing.md,
-    borderRadius: radius.sm,
-    marginTop: spacing.md,
-  },
-
-  savedMessageText: {
-    color: colors.success,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-
   button: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
     backgroundColor: colors.primary,
     padding: spacing.md,
     borderRadius: radius.md,
-    alignItems: 'center',
     marginTop: spacing.md,
-  },
-
-  removeButton: {
-    backgroundColor: colors.danger,
-  },
-
-  disabledButton: {
-    backgroundColor: colors.disabled,
+    gap: spacing.sm,
   },
 
   buttonText: {
-    color: colors.surface,
     fontSize: 16,
     fontWeight: 'bold',
+    color: colors.surface,
   },
 
   backButton: {
-    padding: spacing.md,
     borderWidth: 1,
     borderColor: colors.primary,
     borderRadius: radius.md,
+    padding: spacing.md,
     alignItems: 'center',
     marginTop: spacing.md,
   },
 
   backButtonText: {
-    color: colors.primary,
-    fontWeight: 'bold',
     fontSize: 16,
+    fontWeight: 'bold',
+    color: colors.primary,
   },
 
-  emptyContainer: {
+  centerContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
@@ -316,10 +434,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
 
-  emptyTitle: {
+  stateTitle: {
     fontSize: 22,
     fontWeight: 'bold',
     color: colors.text,
     textAlign: 'center',
+    marginTop: spacing.md,
+  },
+
+  stateDescription: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginTop: spacing.sm,
+    lineHeight: 22,
   },
 });
