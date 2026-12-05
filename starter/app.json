@@ -9,6 +9,14 @@
       "backgroundColor": "#171717",
       "resizeMode": "contain"
     },
-    "assetBundlePatterns": ["**/*"]
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "plugins": [
+      "expo-secure-store"
+    ],
+    "android": {
+      "package": "com.anonymous.panaderiaapp"
+    }
   }
 }

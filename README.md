@@ -74,3 +74,13 @@ pnpm typecheck
 Implementar comunicación con una API REST utilizando
 Axios y TanStack Query v5, aplicando buenas prácticas
 de organización, tipado y separación de responsabilidades.
+## Semana 07 - Persistencia local
+
+- MMKV: preferencias reactivas y persistentes.
+- Ordenamiento por nombre, precio y stock.
+- Modo compacto del catalogo.
+- Paginacion de 5, 10 o 20 productos.
+- AsyncStorage: cache local del catalogo.
+- SecureStore: almacenamiento del PIN simulado de caja.
+- Development Build para Android.
+

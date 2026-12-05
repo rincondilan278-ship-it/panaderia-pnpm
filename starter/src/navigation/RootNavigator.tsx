@@ -1,10 +1,13 @@
+﻿
 import React from 'react';
+import { Pressable, Text } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import HomeScreen from '../screens/HomeScreen';
 import DetailScreen from '../screens/DetailScreen';
 import CreateScreen from '../screens/CreateScreen';
 import EditScreen from '../screens/EditScreen';
+import SettingsScreen from '../screens/SettingsScreen';
 
 import type { HomeStackParamList } from './types';
 import { colors } from '../theme';
@@ -31,9 +34,26 @@ export default function RootNavigator() {
       <Stack.Screen
         name="Home"
         component={HomeScreen}
-        options={{
-          title: 'Panadería',
-        }}
+        options={({ navigation }) => ({
+          title: 'PanaderÃ­a',
+          headerRight: () => (
+            <Pressable
+              accessibilityLabel="Abrir configuraciÃ³n"
+              accessibilityRole="button"
+              onPress={() => navigation.navigate('Settings')}
+            >
+              <Text
+                style={{
+                  color: colors.surface,
+                  fontWeight: 'bold',
+                  fontSize: 24,
+                }}
+              >
+                âš™
+              </Text>
+            </Pressable>
+          ),
+        })}
       />
 
       <Stack.Screen
@@ -60,6 +80,14 @@ export default function RootNavigator() {
         }}
       />
 
+      <Stack.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{
+          title: 'ConfiguraciÃ³n',
+        }}
+      />
     </Stack.Navigator>
   );
 }
+

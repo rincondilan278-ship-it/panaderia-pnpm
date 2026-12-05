@@ -1,3 +1,5 @@
+﻿import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import {
   useQuery,
   useMutation,
@@ -19,20 +21,60 @@ export const PRODUCTS_QUERY_KEY = ['products'] as const;
 // ======================================
 
 export function useItems() {
-  return useQuery({
+  const query = useQuery({
     queryKey: PRODUCTS_QUERY_KEY,
 
-    queryFn: async (): Promise<ApiProduct[]> => {
-      const response = await api.get<ApiProduct[]>(
-        '/products'
-      );
+    queryFn: async (): Promise<{
+      products: ApiProduct[];
+      isOffline: boolean;
+    }> => {
+      try {
+        const response = await api.get<ApiProduct[]>(
+          '/products',
+          { timeout: 8000 }
+        );
 
-      return response.data;
+        try {
+          await AsyncStorage.setItem(
+            'panaderia.products.cache',
+            JSON.stringify(response.data)
+          );
+        } catch {
+          console.warn('No se pudo guardar el cache');
+        }
+
+        return {
+          products: response.data,
+          isOffline: false,
+        };
+      } catch (error) {
+        const cached = await AsyncStorage.getItem(
+          'panaderia.products.cache'
+        );
+
+        if (cached !== null) {
+          const products: ApiProduct[] = JSON.parse(cached);
+
+          return {
+            products,
+            isOffline: true,
+          };
+        }
+
+        throw error;
+      }
     },
 
+    networkMode: 'always',
     staleTime: 30000,
     retry: 1,
   });
+
+  return {
+    ...query,
+    data: query.data?.products,
+    isOffline: query.data?.isOffline ?? false,
+  };
 }
 
 // ======================================

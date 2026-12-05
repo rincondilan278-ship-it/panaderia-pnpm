@@ -1,4 +1,5 @@
-import React from 'react';
+
+import React, { useState, useEffect } from 'react';
 
 import {
   View,
@@ -16,12 +17,10 @@ import type { HomeStackParamList } from '../navigation/types';
 import type { ApiProduct } from '../types';
 
 import { useItems } from '../hooks/useItems';
+import { usePreferences } from '../hooks/usePreferences';
 import { colors, spacing, radius } from '../theme';
 
-type Props = NativeStackScreenProps<
-  HomeStackParamList,
-  'Home'
->;
+type Props = NativeStackScreenProps<HomeStackParamList, 'Home'>;
 
 export default function HomeScreen({ navigation }: Props) {
   const {
@@ -29,8 +28,52 @@ export default function HomeScreen({ navigation }: Props) {
     isLoading,
     isError,
     isFetching,
+    isOffline,
     refetch,
   } = useItems();
+
+  const {
+    sortOrder,
+    compactMode,
+    itemsPerPage,
+  } = usePreferences();
+
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [sortOrder, itemsPerPage]);
+
+  // Ordenamiento según las preferencias MMKV
+  const sortedProducts = [...products].sort((a, b) => {
+    switch (sortOrder) {
+      case 'price-asc':
+        return a.price - b.price;
+
+      case 'price-desc':
+        return b.price - a.price;
+
+      case 'stock':
+        return b.stock - a.stock;
+
+      case 'name':
+      default:
+        return a.name.localeCompare(b.name, 'es');
+    }
+  });
+
+  // Paginación
+  const totalPages = Math.max(
+    1,
+    Math.ceil(sortedProducts.length / itemsPerPage)
+  );
+
+  const currentPage = Math.min(page, totalPages);
+
+  const visibleProducts = sortedProducts.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
   const availableProducts = products.filter(
     (product) => product.available
@@ -49,23 +92,35 @@ export default function HomeScreen({ navigation }: Props) {
     });
   };
 
-  const renderProduct = ({
-    item,
-  }: {
-    item: ApiProduct;
-  }) => (
+  const renderProduct = ({ item }: { item: ApiProduct }) => (
     <View style={styles.productCard}>
 
       <TouchableOpacity
-        style={styles.productInfo}
+        style={[
+          styles.productInfo,
+          compactMode && { padding: spacing.sm },
+        ]}
         onPress={() =>
           navigation.navigate('Detail', {
             productId: item.id,
           })
         }
       >
-        <View style={styles.emojiContainer}>
-          <Text style={styles.emoji}>
+        <View
+          style={[
+            styles.emojiContainer,
+            compactMode && {
+              width: 45,
+              height: 45,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.emoji,
+              compactMode && { fontSize: 26 },
+            ]}
+          >
             {item.emoji}
           </Text>
         </View>
@@ -75,43 +130,47 @@ export default function HomeScreen({ navigation }: Props) {
             {item.name}
           </Text>
 
-          <Text style={styles.category}>
-            {item.category}
-          </Text>
+          {!compactMode && (
+            <Text style={styles.category}>
+              {item.category}
+            </Text>
+          )}
 
           <Text style={styles.price}>
             {formatPrice(item.price)}
           </Text>
 
-          <Text style={styles.stock}>
-            Inventario: {item.stock} unidades
-          </Text>
+          {!compactMode && (
+            <>
+              <Text style={styles.stock}>
+                Inventario: {item.stock} unidades
+              </Text>
 
-          <View
-            style={[
-              styles.statusBadge,
-              {
-                backgroundColor: item.available
-                  ? '#E8F5E9'
-                  : '#FFEBEE',
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.statusBadgeText,
-                {
-                  color: item.available
-                    ? colors.success
-                    : colors.danger,
-                },
-              ]}
-            >
-              {item.available
-                ? 'Disponible'
-                : 'Agotado'}
-            </Text>
-          </View>
+              <View
+                style={[
+                  styles.statusBadge,
+                  {
+                    backgroundColor: item.available
+                      ? '#E8F5E9'
+                      : '#FFEBEE',
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.statusBadgeText,
+                    {
+                      color: item.available
+                        ? colors.success
+                        : colors.danger,
+                    },
+                  ]}
+                >
+                  {item.available ? 'Disponible' : 'Agotado'}
+                </Text>
+              </View>
+            </>
+          )}
         </View>
 
         <Ionicons
@@ -124,7 +183,10 @@ export default function HomeScreen({ navigation }: Props) {
       <View style={styles.divider} />
 
       <TouchableOpacity
-        style={styles.editButton}
+        style={[
+          styles.editButton,
+          compactMode && { padding: spacing.sm },
+        ]}
         onPress={() =>
           navigation.navigate('Edit', {
             productId: item.id,
@@ -141,7 +203,6 @@ export default function HomeScreen({ navigation }: Props) {
           Editar producto
         </Text>
       </TouchableOpacity>
-
     </View>
   );
 
@@ -195,7 +256,7 @@ export default function HomeScreen({ navigation }: Props) {
     <FlatList
       style={styles.container}
       contentContainerStyle={styles.content}
-      data={products}
+      data={visibleProducts}
       keyExtractor={(item) => item.id}
       renderItem={renderProduct}
       refreshing={isFetching && !isLoading}
@@ -206,7 +267,6 @@ export default function HomeScreen({ navigation }: Props) {
 
       ListHeaderComponent={
         <View>
-
           <Text style={styles.title}>
             Nuestra panadería
           </Text>
@@ -217,24 +277,66 @@ export default function HomeScreen({ navigation }: Props) {
 
           <View style={styles.weekBanner}>
             <Ionicons
-              name="shield-checkmark-outline"
+              name="save-outline"
               size={26}
               color={colors.success}
             />
 
             <View style={styles.bannerContent}>
               <Text style={styles.weekTitle}>
-                Week 06 — Formularios
+                Week 07 — Persistencia Local
               </Text>
 
               <Text style={styles.weekText}>
-                React Hook Form + Zod
+                Preferencias guardadas con MMKV
               </Text>
             </View>
           </View>
 
-          <View style={styles.statsContainer}>
 
+{isOffline && (
+  <View
+    style={{
+      backgroundColor: '#FFF3CD',
+      borderRadius: radius.md,
+      padding: spacing.md,
+      marginBottom: spacing.md,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    }}
+  >
+    <Ionicons
+      name="cloud-offline-outline"
+      size={26}
+      color="#856404"
+    />
+
+    <View style={{ flex: 1 }}>
+      <Text
+        style={{
+          fontWeight: 'bold',
+          color: '#856404',
+        }}
+      >
+        Mostrando datos sin red
+      </Text>
+
+      <Text
+        style={{
+          fontSize: 12,
+          color: '#856404',
+          marginTop: 4,
+        }}
+      >
+        Estás consultando el último catálogo guardado.
+      </Text>
+    </View>
+  </View>
+)}
+
+
+          <View style={styles.statsContainer}>
             <View style={styles.statCard}>
               <Ionicons
                 name="cube-outline"
@@ -282,7 +384,6 @@ export default function HomeScreen({ navigation }: Props) {
                 Inventario
               </Text>
             </View>
-
           </View>
 
           <TouchableOpacity
@@ -305,10 +406,10 @@ export default function HomeScreen({ navigation }: Props) {
           </Text>
 
           <Text style={styles.sectionSubtitle}>
-            Selecciona un producto para consultar
-            sus detalles o utiliza el botón Editar.
+            Mostrando {visibleProducts.length} de {products.length}
+            {' productos · '}
+            {compactMode ? 'Modo compacto' : 'Modo completo'}
           </Text>
-
         </View>
       }
 
@@ -331,13 +432,66 @@ export default function HomeScreen({ navigation }: Props) {
       }
 
       ListFooterComponent={
-        <Text style={styles.footer}>
-          Panadería App · Week 06
-        </Text>
+        <View>
+          {products.length > 0 && (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: spacing.sm,
+                paddingVertical: spacing.md,
+              }}
+            >
+              <TouchableOpacity
+                disabled={currentPage <= 1}
+                onPress={() => setPage(currentPage - 1)}
+                style={{
+                  backgroundColor:
+                    currentPage <= 1
+                      ? colors.disabled
+                      : colors.primary,
+                  padding: spacing.sm,
+                  borderRadius: radius.sm,
+                }}
+              >
+                <Text style={{ color: colors.surface }}>
+                  Anterior
+                </Text>
+              </TouchableOpacity>
+
+              <Text style={styles.message}>
+                {currentPage} de {totalPages}
+              </Text>
+
+              <TouchableOpacity
+                disabled={currentPage >= totalPages}
+                onPress={() => setPage(currentPage + 1)}
+                style={{
+                  backgroundColor:
+                    currentPage >= totalPages
+                      ? colors.disabled
+                      : colors.primary,
+                  padding: spacing.sm,
+                  borderRadius: radius.sm,
+                }}
+              >
+                <Text style={{ color: colors.surface }}>
+                  Siguiente
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          <Text style={styles.footer}>
+            Panadería App · Week 07
+          </Text>
+        </View>
       }
     />
   );
 }
+
 
 const styles = StyleSheet.create({
   container: {
