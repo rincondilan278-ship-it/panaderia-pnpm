@@ -84,3 +84,15 @@ de organización, tipado y separación de responsabilidades.
 - SecureStore: almacenamiento del PIN simulado de caja.
 - Development Build para Android.
 
+
+## Semana 08 - Autenticacion JWT
+
+- Login con DummyJSON.
+- Formularios con React Hook Form y Zod.
+- Estado de autenticacion con Zustand, persist y partialize.
+- Tokens protegidos mediante Expo SecureStore.
+- Interceptor Axios para renovacion de tokens.
+- Navegacion condicional entre AuthNavigator y AppNavigator.
+- Perfil de usuario y cierre de sesion.
+- Catalogo de panaderia integrado.
+

@@ -1,93 +1,46 @@
-﻿
-import React from 'react';
-import { Pressable, Text } from 'react-native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+﻿import React, { useEffect } from 'react';
 
-import HomeScreen from '../screens/HomeScreen';
-import DetailScreen from '../screens/DetailScreen';
-import CreateScreen from '../screens/CreateScreen';
-import EditScreen from '../screens/EditScreen';
-import SettingsScreen from '../screens/SettingsScreen';
+import {
+  View,
+  ActivityIndicator,
+  StyleSheet,
+} from 'react-native';
 
-import type { HomeStackParamList } from './types';
+import AuthNavigator from './AuthNavigator';
+import AppNavigator from './AppNavigator';
+import { useAuthStore } from '../stores/authStore';
 import { colors } from '../theme';
 
-const Stack = createNativeStackNavigator<HomeStackParamList>();
-
 export default function RootNavigator() {
-  return (
-    <Stack.Navigator
-      initialRouteName="Home"
-      screenOptions={{
-        headerStyle: {
-          backgroundColor: colors.primary,
-        },
-        headerTintColor: colors.surface,
-        headerTitleStyle: {
-          fontWeight: 'bold',
-        },
-        contentStyle: {
-          backgroundColor: colors.background,
-        },
-      }}
-    >
-      <Stack.Screen
-        name="Home"
-        component={HomeScreen}
-        options={({ navigation }) => ({
-          title: 'PanaderÃ­a',
-          headerRight: () => (
-            <Pressable
-              accessibilityLabel="Abrir configuraciÃ³n"
-              accessibilityRole="button"
-              onPress={() => navigation.navigate('Settings')}
-            >
-              <Text
-                style={{
-                  color: colors.surface,
-                  fontWeight: 'bold',
-                  fontSize: 24,
-                }}
-              >
-                âš™
-              </Text>
-            </Pressable>
-          ),
-        })}
-      />
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const isReady = useAuthStore((state) => state.isReady);
+  const initialize = useAuthStore((state) => state.initialize);
 
-      <Stack.Screen
-        name="Detail"
-        component={DetailScreen}
-        options={{
-          title: 'Detalle del producto',
-        }}
-      />
+  useEffect(() => {
+    void initialize();
+  }, [initialize]);
 
-      <Stack.Screen
-        name="Create"
-        component={CreateScreen}
-        options={{
-          title: 'Nuevo producto',
-        }}
-      />
+  if (!isReady) {
+    return (
+      <View style={styles.container}>
+        <ActivityIndicator
+          size="large"
+          color={colors.primary}
+        />
+      </View>
+    );
+  }
 
-      <Stack.Screen
-        name="Edit"
-        component={EditScreen}
-        options={{
-          title: 'Editar producto',
-        }}
-      />
-
-      <Stack.Screen
-        name="Settings"
-        component={SettingsScreen}
-        options={{
-          title: 'ConfiguraciÃ³n',
-        }}
-      />
-    </Stack.Navigator>
-  );
+  return isAuthenticated
+    ? <AppNavigator />
+    : <AuthNavigator />;
 }
 
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: colors.background,
+  },
+});
